@@ -1,0 +1,83 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<div class="row justify-content-center mt-4">
+    <div class="col-md-8">
+        <form method="post" enctype="multipart/form-data">
+            {% csrf_token %}
+
+            <div class="card shadow border-0" style="background: rgba(20, 20, 30, 0.9); backdrop-filter: blur(10px);">
+                <div class="card-header bg-primary text-white d-flex justify-content-between align-items-center border-0"
+                     style="background: linear-gradient(45deg, var(--neon-purple), var(--neon-pink)) !important;">
+                    <h3 class="mb-0 fw-bold">
+                        {% if is_edit %} ✍️ Redaguoti priminimą {% else %} ⚡ Naujas priminimas {% endif %}
+                    </h3>
+                    <a href="{% url 'reminder_list' %}" class="btn btn-sm btn-outline-light">Atšaukti</a>
+                </div>
+
+                <div class="card-body p-4">
+                    <div class="mb-4">
+                        <label class="form-label fw-bold text-info">Pavadinimas</label>
+                        {{ form.title }}
+                        {% if form.title.errors %}<div class="text-danger small">{{ form.title.errors }}</div>{% endif %}
+                    </div>
+
+                    <div class="row mb-4">
+                        <div class="col-md-6">
+                            <label class="form-label fw-bold text-info">Kategorija</label>
+                            {{ form.category }}
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label fw-bold text-info">Terminas (Due Date)</label>
+                            {{ form.due_date }}
+                        </div>
+                    </div>
+
+                    <div class="mb-4">
+                        <label class="form-label fw-bold text-warning">👤 Priskirti asmeniui</label>
+                        {{ form.assigned_to }}
+                        <div class="form-text text-muted">Pasirinkite, kas turi atlikti šią užduotį.</div>
+                        {% if form.assigned_to.errors %}<div class="text-danger small">{{ form.assigned_to.errors }}</div>{% endif %}
+                    </div>
+
+                    <hr class="border-secondary my-4">
+
+                    <div class="mb-3">
+                        <label class="form-label fw-bold text-info">Nuoroda (nebūtina)</label>
+                        {{ form.link }}
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label fw-bold text-info">Pridėti nuotrauką</label>
+                        <div class="input-group">
+                            {{ form.image }}
+                        </div>
+                    </div>
+
+                    <div class="mb-4">
+                        <label class="form-label fw-bold text-info">Aprašymas</label>
+                        {{ form.description }}
+                    </div>
+
+                    <div class="d-grid gap-2">
+                        <button type="submit" class="btn btn-primary btn-lg fw-bold">
+                            {% if is_edit %} Išsaugoti pakeitimus {% else %} Sukurti priminimą {% endif %}
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </form>
+    </div>
+</div>
+
+<script>
+    document.querySelectorAll('input, select, textarea').forEach(function(el) {
+        if(!el.classList.contains('form-check-input')) {
+            el.classList.add('form-control');
+        }
+        if(el.tagName === 'SELECT') {
+            el.classList.add('form-select');
+        }
+    });
+</script>
+{% endblock %}

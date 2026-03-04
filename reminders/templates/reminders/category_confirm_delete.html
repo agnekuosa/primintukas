@@ -1,0 +1,21 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<div class="container mt-5" style="max-width: 600px;">
+    <div class="card border-danger shadow">
+        <div class="card-header bg-danger text-white">
+            <h3 class="mb-0">Dėmesio!</h3>
+        </div>
+        <div class="card-body text-center">
+            <h4>Ar tikrai norite ištrinti kategoriją <strong>"{{ category.name }}"</strong>?</h4>
+            <p class="text-danger">⚠️ <strong>SVARBU:</strong> Visi šios kategorijos priminimai taip pat bus ištrinti visam laikui!</p>
+            
+            <form method="post" class="mt-4">
+                {% csrf_token %}
+                <button type="submit" class="btn btn-danger btn-lg me-2">Taip, ištrinti viską</button>
+                <a href="{% url 'category_detail' category.id %}" class="btn btn-secondary btn-lg">Atšaukti</a>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}

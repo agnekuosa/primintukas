@@ -1,0 +1,206 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<style>
+    /* Neoninis pulsavimas tau priskirtoms užduotims */
+    .my-assigned-task {
+        background: rgba(0, 255, 255, 0.05) !important;
+        border: 2px solid var(--neon-cyan) !important;
+        box-shadow: 0 0 15px rgba(0, 255, 255, 0.3);
+        position: relative;
+        overflow: hidden;
+    }
+
+    .my-assigned-task::after {
+        content: "TAU";
+        position: absolute;
+        top: 5px;
+        right: 10px;
+        font-size: 0.6rem;
+        font-weight: bold;
+        color: var(--neon-cyan);
+        letter-spacing: 1px;
+    }
+
+    .hover-opacity-100:hover {
+        opacity: 1 !important;
+    }
+
+    .bg-dark-card {
+        background: rgba(255, 255, 255, 0.03);
+    }
+
+    /* Mažas pataisymas aprašymui */
+    .reminder-description {
+        font-size: 0.85rem;
+        color: rgba(224, 224, 224, 0.6);
+        margin-top: 2px;
+        margin-bottom: 0;
+    }
+</style>
+
+<nav aria-label="breadcrumb">
+    <ol class="breadcrumb">
+        <li class="breadcrumb-item"><a href="{% url 'reminder_list' %}" class="text-info text-decoration-none">Dashboard</a></li>
+        <li class="breadcrumb-item active text-white">{{ category.name }}</li>
+    </ol>
+</nav>
+
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h2 class="fw-bold text-white">
+        <span class="badge rounded-circle me-2"
+              style="background-color: {{ category.color }}; width: 25px; height: 25px; display: inline-block; box-shadow: 0 0 10px {{ category.color }};">&nbsp;</span>
+        {{ category.name }}
+    </h2>
+    <div>
+        {% if category.owner == request.user %}
+        <a href="{% url 'delete_category' category.id %}" class="btn btn-outline-danger me-2 btn-sm">🗑️ Trinti kategoriją</a>
+        {% endif %}
+        <a href="{% url 'create_reminder' category.id %}" class="btn btn-success shadow-sm">+ Pridėti priminimą</a>
+    </div>
+</div>
+
+<div class="card mb-4 border-0" style="background: rgba(255, 255, 255, 0.05); border-radius: 15px;">
+    <div class="card-body py-3">
+        {% if category.owner == request.user %}
+        <form action="{% url 'share_category' category.id %}" method="post" class="row g-2 align-items-center">
+            {% csrf_token %}
+            <div class="col-auto">
+                <label class="col-form-label text-white-50 small">Pakviesti kolegą:</label>
+            </div>
+            <div class="col-auto">
+                <input type="text" name="username" class="form-control form-control-sm bg-dark text-white border-secondary" placeholder="Vartotojo vardas" required>
+            </div>
+            <div class="col-auto">
+                <button type="submit" class="btn btn-sm btn-info">Pridėti</button>
+            </div>
+        </form>
+        {% else %}
+        <div class="text-info small">
+            <i class="bi bi-info-circle"></i> Šia kategorija su jumis pasidalino <strong>{{ category.owner.username }}</strong>
+        </div>
+        {% endif %}
+
+        {% if category.shared_with.all %}
+        <div class="mt-2">
+            <small class="text-white-50">Prieigą turi: </small>
+            {% for user in category.shared_with.all %}
+                <span class="badge bg-dark border border-info text-info rounded-pill">{{ user.username }}</span>
+            {% endfor %}
+        </div>
+        {% endif %}
+    </div>
+</div>
+
+<div class="list-group">
+    {% for reminder in reminders %}
+    <div class="list-group-item d-flex justify-content-between align-items-center mb-3 p-3 rounded border-0
+         {% if reminder.assigned_to == request.user and not reminder.is_completed %} my-assigned-task {% else %} bg-dark-card {% endif %}"
+         style="border-left: 5px solid {{ category.color }} !important;">
+
+        <div class="d-flex align-items-center flex-grow-1">
+            {% if not reminder.is_completed %}
+                <button type="button" class="btn btn-sm btn-outline-secondary rounded-circle me-3 shadow-sm"
+                        data-bs-toggle="modal" data-bs-target="#completeModal{{ reminder.id }}">
+                    ○
+                </button>
+            {% else %}
+                <a href="{% url 'complete_reminder' reminder.pk %}" class="btn btn-sm btn-success rounded-circle me-3 shadow-sm">
+                    ✓
+                </a>
+            {% endif %}
+
+            <div class="me-3">
+                <h5 class="mb-0">
+                    <a href="{% url 'reminder_detail' reminder.pk %}"
+                       class="text-decoration-none d-block {% if reminder.is_completed %}text-muted text-decoration-line-through{% else %}text-white fw-bold{% endif %}">
+                        {{ reminder.title }}
+                    </a>
+                </h5>
+
+                {% if reminder.description %}
+                    <p class="reminder-description {% if reminder.is_completed %}text-muted text-decoration-line-through{% endif %}">
+                        {{ reminder.description }}
+                    </p>
+                {% endif %}
+
+                <div class="mt-1 d-flex align-items-center gap-3">
+                    {% if reminder.is_completed and reminder.completion_note %}
+                    <small class="text-info bg-dark px-2 py-1 rounded border border-info" style="font-size: 0.75rem;">
+                        <i class="bi bi-tag-fill me-1"></i>{{ reminder.completion_note }}
+                    </small>
+                    {% endif %}
+
+                    {% if reminder.assigned_to %}
+                    <small class="{% if reminder.assigned_to == request.user %}text-info fw-bold{% else %}text-white-50{% endif %}" style="font-size: 0.75rem;">
+                        👤 {{ reminder.assigned_to.username }}
+                    </small>
+                    {% endif %}
+
+                    {% if reminder.due_date %}
+                    <small class="text-warning" style="font-size: 0.75rem;">
+                        📅 {{ reminder.due_date|date:"M d, H:i" }}
+                    </small>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+
+        <div class="d-flex align-items-center gap-2">
+            {% if reminder.image %}
+            <button class="btn btn-sm btn-outline-secondary border-0" data-bs-toggle="modal" data-bs-target="#imgModal{{ reminder.id }}">
+                🖼️
+            </button>
+            {% endif %}
+            <a href="{% url 'edit_reminder' reminder.pk %}" class="btn btn-sm text-info opacity-50 hover-opacity-100">✏️</a>
+            <a href="{% url 'delete_reminder' reminder.pk %}" class="btn btn-sm text-danger opacity-50 hover-opacity-100" onclick="return confirm('Trinti: {{ reminder.title }}?')">
+                🗑️
+            </a>
+        </div>
+
+        <div class="modal fade" id="completeModal{{ reminder.id }}" tabindex="-1" aria-hidden="true">
+            <div class="modal-dialog modal-dialog-centered">
+                <div class="modal-content border-info bg-dark text-white shadow-lg">
+                    <div class="modal-header border-secondary">
+                        <h5 class="modal-title text-info"><i class="bi bi-check2-circle"></i> Užbaigti užduotį</h5>
+                        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+                    </div>
+                    <form action="{% url 'complete_reminder' reminder.id %}" method="post">
+                        {% csrf_token %}
+                        <div class="modal-body">
+                            <p class="small text-white-50">Pridėkite pastabą (pvz., kainą, parduotuvę ar komentarą):</p>
+                            <input type="text" name="completion_note" class="form-control bg-dark text-white border-secondary"
+                                   placeholder="Pvz.: 15.20€" autofocus>
+                        </div>
+                        <div class="modal-footer border-secondary">
+                            <button type="button" class="btn btn-sm btn-outline-secondary" data-bs-dismiss="modal">Atšaukti</button>
+                            <button type="submit" class="btn btn-sm btn-info">Išsaugoti ir baigti</button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+
+        {% if reminder.image %}
+        <div class="modal fade" id="imgModal{{ reminder.id }}" tabindex="-1" aria-hidden="true">
+            <div class="modal-dialog modal-dialog-centered">
+                <div class="modal-content border-0 bg-dark text-white shadow-lg">
+                    <div class="modal-body p-0">
+                        <img src="{{ reminder.image.url }}" class="img-fluid rounded-top w-100">
+                        <div class="p-3 text-center">
+                            <button type="button" class="btn btn-outline-light btn-sm w-100" data-bs-dismiss="modal">Uždaryti</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        {% endif %}
+
+    </div>
+    {% empty %}
+    <div class="text-center py-5">
+        <p class="text-muted">Šioje kategorijoje priminimų dar nėra. 🚀</p>
+    </div>
+    {% endfor %}
+</div>
+{% endblock %}
